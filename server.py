@@ -6,9 +6,9 @@ from typing import Annotated
 from fastmcp import Context, FastMCP
 from pydantic import BaseModel, Field
 
-from advisories import Dependency, dependency_advisories, java_advisories, runtime_releases
-from project_audit import audit_project
-from review import ControlEvidence, review_graph, spring_security_candidates, vue_html_candidates
+from secure_review.advisories import Dependency, dependency_advisories, java_advisories, runtime_releases
+from secure_review.project_audit import audit_project
+from secure_review.review import ControlEvidence, review_graph, spring_security_candidates, vue_html_candidates
 
 mcp = FastMCP("Secure-Review-PJH")
 PROJECT_ROOT = Path(os.environ.get("SECURE_REVIEW_PROJECT_ROOT", Path.cwd())).resolve()

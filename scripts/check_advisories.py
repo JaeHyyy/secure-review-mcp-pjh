@@ -7,7 +7,7 @@ from pathlib import Path
 
 from pydantic import TypeAdapter
 
-from advisories import Dependency, dependency_advisories, java_advisories, runtime_releases
+from secure_review.advisories import Dependency, dependency_advisories, java_advisories, runtime_releases
 
 
 async def collect(args, dependencies):

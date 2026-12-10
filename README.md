@@ -71,9 +71,41 @@ MCP 프로세스의 작업 디렉터리를 점검할 저장소 루트로 지정�
 CVE 후보가 나오면 공급사 공지에서 배포판과 수정 버전을 확인하세요.
 
 ```bash
-.venv/bin/python check_advisories.py --node-version 22.0.0 --temurin-major 21
+.venv/bin/python -m scripts.check_advisories --node-version 22.0.0 --temurin-major 21
 ```
 
 이 명령을 CI나 스케줄러에 등록하면 호출마다 최신 데이터를 조회합니다.
 `--java-cpe`로 Java CVE 조회를, `--public-dependencies`로 공개 npm·Maven 좌표 목록
 (JSON 배열) 조회를 추가할 수 있습니다. 조회 실패는 JSON에 표시되고 종료 코드 1을 반환합니다.
+
+## 폴더 구조와 시연
+
+- `server.py`는 Cursor와 Claude Desktop이 실행하는 MCP 진입점입니다.
+- `secure_review/`에는 프로젝트 점검, 보안 공지 조회, 근거 리뷰 코드가 있습니다.
+- `scripts/`에는 정기 공지 조회 명령이 있습니다. 저장소 루트에서 실행하세요.
+- `examples/vue-spring-demo/`에는 정적 점검용 Vue·Spring 코드와 가짜 설정 값이 있습니다.
+
+MCP 설정의 `SECURE_REVIEW_PROJECT_ROOT`를 `examples/vue-spring-demo`의 절대 경로로
+지정한 뒤 `audit_local_project`를 호출하세요. `findings`에 공개 접근 규칙,
+Vue HTML 렌더링, 설정 파일의 비밀값 후보가 표시됩니다. 샘플은 파일 검사만으로
+시연할 수 있습니다. `.env` Git 검사를 함께 보려면 설정을 실제 Git 저장소 루트로
+지정하세요.
+
+### Cursor 또는 Claude Desktop 연결 예시
+
+아래의 설치 경로와 샘플 경로를 본인 PC 경로로 바꾸세요. 파이썬 경로는 Windows
+가상환경 기준입니다. macOS와 Linux에서는 `.venv/bin/python`을 사용하세요.
+
+```json
+{
+  "mcpServers": {
+    "secure-review": {
+      "command": "C:/mcp/secure-review-mcp/.venv/Scripts/python.exe",
+      "args": ["C:/mcp/secure-review-mcp/server.py"],
+      "env": {
+        "SECURE_REVIEW_PROJECT_ROOT": "C:/mcp/secure-review-mcp/examples/vue-spring-demo"
+      }
+    }
+  }
+}
+```

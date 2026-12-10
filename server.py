@@ -96,6 +96,8 @@ async def audit_local_project(ctx: Context) -> dict:
     """
     if not PROJECT_ROOT.is_dir() or PROJECT_ROOT.parent == PROJECT_ROOT:
         return {"status": "invalid_project_root"}
+    # asyncio.to_thread()로 별도 스레드에서 실행하고 결과를 받아옴
+    # 그동안 mcp 이벤트가 다른작업 처리
     report = await asyncio.to_thread(audit_project, PROJECT_ROOT)
     reviews = review_scan(report)
     report.update(await summarize(ctx, reviews))

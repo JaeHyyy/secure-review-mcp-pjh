@@ -10,13 +10,18 @@ from pydantic import BaseModel, Field
 
 
 Observation = Literal["present", "missing", "unknown"]
+Control = Literal[
+    "api_authentication", "resource_authorization", "jwt_validation",
+    "cookie_csrf", "vue_html_sanitization", "actuator_access", "secret_management",
+    "security_logging", "cors", "sql_injection", "ssrf", "file_handling",
+    "tls", "command_execution", "deserialization", "deployment", "cookies",
+]
 
 
 class ControlEvidence(BaseModel):
     location: str = Field(min_length=1, max_length=256)
     component: str = Field(min_length=1, max_length=256)
-    control: Literal["api_authentication", "resource_authorization", "jwt_validation",
-                     "cookie_csrf", "vue_html_sanitization", "actuator_access"]
+    control: Control
     required: bool | None = None
     observation: Observation = "unknown"
     evidence: str = Field(default="", max_length=1000)
@@ -45,6 +50,30 @@ REFERENCES = [
     _document("actuator_access",
               "Restrict exposed management endpoints and confirm the effective security filter chain protects them.",
               "https://docs.spring.io/spring-boot/reference/actuator/endpoints.html"),
+    _document("secret_management",
+              "Keep credentials out of source and configuration literals. Use a secret store and rotate exposed credentials.",
+              "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"),
+    _document("security_logging",
+              "Record access outcomes and actors without logging passwords, access tokens, or other secret values.",
+              "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html"),
+    _document("cors", "Allow only required origins and review cross-origin credential settings.",
+              "https://docs.spring.io/spring-security/reference/servlet/integrations/cors.html"),
+    _document("sql_injection", "Use parameterized queries and validate any dynamic identifiers.",
+              "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html"),
+    _document("ssrf", "Verify that untrusted destinations are restricted to approved services.",
+              "https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html"),
+    _document("file_handling", "Validate file type, size and destination, and apply download authorization.",
+              "https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html"),
+    _document("tls", "Enable certificate and hostname verification for HTTPS connections.",
+              "https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html"),
+    _document("command_execution", "Use a library API where possible and keep untrusted input separate from commands.",
+              "https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html"),
+    _document("deserialization", "Review whether deserialization accepts untrusted data and restrict supported types.",
+              "https://cheatsheetseries.owasp.org/cheatsheets/Deserialization_Cheat_Sheet.html"),
+    _document("deployment", "Restrict development and debugging settings to trusted development environments.",
+              "https://owasp.org/www-project-top-ten/2017/A6_2017-Security_Misconfiguration"),
+    _document("cookies", "Use Secure and HttpOnly for session cookies and review the SameSite policy.",
+              "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html"),
 ]
 
 
@@ -97,6 +126,47 @@ for outcome in outcomes:
     workflow.add_edge(outcome, END)
 workflow.add_conditional_edges("collect", route, {outcome: outcome for outcome in outcomes})
 review_graph = workflow.compile()
+
+
+SCAN_CONTROLS: dict[str, Control] = {
+    "api_route": "api_authentication",
+    "public_api": "api_authentication",
+    "resource_authorization": "resource_authorization",
+    "jwt_validation": "jwt_validation",
+    "csrf": "cookie_csrf",
+    "cors": "cors",
+    "vue_html": "vue_html_sanitization",
+    "sql_injection": "sql_injection",
+    "ssrf": "ssrf",
+    "file_handling": "file_handling",
+    "env_access": "secret_management",
+    "possible_sensitive_logging": "security_logging",
+    "insecure_tls": "tls",
+    "command_execution": "command_execution",
+    "unsafe_deserialization": "deserialization",
+    "management_exposure": "actuator_access",
+    "management_exposure_empty_profile": "actuator_access",
+    "public_dev_server": "deployment",
+    "debug_enabled": "deployment",
+    "insecure_cookie": "cookies",
+    "literal_secret_candidate": "secret_management",
+    "private_key_material": "secret_management",
+}
+
+
+def review_scan(report: dict) -> list[dict]:
+    """Run one guidance review per detected rule and link it to all matching locations."""
+    reviews = {}
+    for finding in report["findings"]:
+        check = finding["check"]
+        if check not in SCAN_CONTROLS:
+            continue
+        if check not in reviews:
+            item = ControlEvidence(location="Static scan", component=check, control=SCAN_CONTROLS[check])
+            reviewed = review_graph.invoke({"item": item})["report"]
+            reviews[check] = {key: reviewed[key] for key in ("control", "status", "guidance")}
+        finding.update(reviews[check])
+    return [{"check": check, **reviewed} for check, reviewed in reviews.items()]
 
 
 _VUE_SIGNALS = re.compile(r"""<!--.*?-->|<script\b[^>]*>.*?</script\s*>|<style\b[^>]*>.*?</style\s*>|<(?P<tag>[A-Za-z][\w.-]*)(?P<attrs>(?:[^<>"']|"[^"]*"|'[^']*')*)>""", re.DOTALL | re.IGNORECASE)

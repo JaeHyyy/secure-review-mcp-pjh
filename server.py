@@ -1,3 +1,4 @@
+import asyncio
 import json
 import os
 from pathlib import Path
@@ -8,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from secure_review.advisories import Dependency, dependency_advisories, java_advisories, runtime_releases
 from secure_review.project_audit import audit_project
-from secure_review.review import ControlEvidence, review_graph, spring_security_candidates, vue_html_candidates
+from secure_review.review import ControlEvidence, review_graph, review_scan, spring_security_candidates, vue_html_candidates
 
 mcp = FastMCP("Secure-Review-PJH")
 PROJECT_ROOT = Path(os.environ.get("SECURE_REVIEW_PROJECT_ROOT", Path.cwd())).resolve()
@@ -46,25 +47,32 @@ async def review_controls(
     if not generate_summary:
         return result
 
+    result.update(await summarize(ctx, findings))
+    return result
+
+
+async def summarize(ctx: Context, findings: list[dict]) -> dict:
+    if not findings:
+        return {"summary_status": "no_candidates"}
     guidance = [
         {key: finding[key] for key in ("control", "status", "guidance")}
         for finding in findings
     ]
     try:
-        response = await ctx.sample(
-            json.dumps(guidance),
-            system_prompt=(
-                "Summarize the provided defensive review results in Korean. "
-                "Use only the supplied guidance. Preserve uncertainty and do not invent findings."
-            ),
-            max_tokens=600,
-        )
+        async with asyncio.timeout(8):
+            response = await ctx.sample(
+                json.dumps(guidance),
+                system_prompt=(
+                    "Summarize the provided defensive review results in Korean. "
+                    "Use only the supplied guidance. Preserve uncertainty and do not invent findings."
+                ),
+                max_tokens=600,
+            )
     except Exception:
-        result["summary_status"] = "sampling_unavailable"
-    else:
-        result["summary_status"] = "generated"
-        result["summary"] = response.text
-    return result
+        return {"summary_status": "sampling_unavailable"}
+    if not response.text:
+        return {"summary_status": "sampling_unavailable"}
+    return {"summary_status": "generated", "summary": response.text}
 
 
 @mcp.tool
@@ -80,11 +88,18 @@ def review_spring_security(source: Annotated[str, Field(max_length=100_000)]) ->
 
 
 @mcp.tool
-def audit_local_project() -> dict:
-    """Check the configured checkout for defensive review signals and .env Git handling."""
+async def audit_local_project(ctx: Context) -> dict:
+    """Run a complete local security review with source citations and a summary when supported.
+
+    Use this tool for general project security audit requests. Explain the returned
+    findings using their guidance and sources when client sampling is unavailable.
+    """
     if not PROJECT_ROOT.is_dir() or PROJECT_ROOT.parent == PROJECT_ROOT:
         return {"status": "invalid_project_root"}
-    return audit_project(PROJECT_ROOT)
+    report = await asyncio.to_thread(audit_project, PROJECT_ROOT)
+    reviews = review_scan(report)
+    report.update(await summarize(ctx, reviews))
+    return report
 
 
 class SecretAuditEvidence(BaseModel):

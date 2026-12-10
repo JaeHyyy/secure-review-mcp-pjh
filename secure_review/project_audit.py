@@ -58,7 +58,7 @@ CONFIG_RULES = {key: re.compile(pattern, re.IGNORECASE) for key, pattern in CONF
 
 def _git(root, *args):
     return subprocess.run(
-        ["git", "-C", str(root), *args], capture_output=True, timeout=8, check=False,
+        ["git", "-C", str(root), *args], stdin=subprocess.DEVNULL, capture_output=True, timeout=8, check=False,
         env={key: value for key, value in os.environ.items() if not key.startswith("GIT_")},
     )
 
@@ -72,6 +72,8 @@ def _env_example(name):
 
 
 def _env_git(root, paths, directories):
+    if not (root / ".git").exists():
+        return {"status": "git_root_unavailable", "files": []}
     try:
         top = _git(root, "rev-parse", "--show-toplevel")
         if top.returncode or Path(os.fsdecode(top.stdout.rstrip(b"\n"))).resolve() != root:

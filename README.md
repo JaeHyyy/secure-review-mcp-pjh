@@ -103,9 +103,19 @@ Vue HTML 렌더링, 설정 파일의 비밀값 후보가 표시됩니다. 샘플
       "command": "C:/mcp/secure-review-mcp/.venv/Scripts/python.exe",
       "args": ["C:/mcp/secure-review-mcp/server.py"],
       "env": {
-        "SECURE_REVIEW_PROJECT_ROOT": "C:/mcp/secure-review-mcp/examples/vue-spring-demo"
-      }
+          "SECURE_REVIEW_PROJECT_ROOT": "C:/mcp/secure-review-mcp/examples/vue-spring-demo",
+          "FASTMCP_CHECK_FOR_UPDATES": "off"
+        }
     }
   }
 }
 ```
+
+### 한 번에 보안 점검하기
+
+Cursor 또는 Claude의 채팅에서 “보안 검사해 줘”라고 요청하면 `audit_local_project`가
+정적 점검을 실행하고, 발견한 항목에 LangChain의 보안 가이드와 LangGraph의 검토 상태를
+붙입니다. MCP 샘플링을 지원하는 클라이언트에서는 같은 호출로 근거 기반 모델 요약까지
+반환합니다. 샘플링을 사용할 수 없는 경우에도 파일 위치와 가이드 출처를 반환하므로
+채팅 모델이 그 결과를 근거로 설명할 수 있습니다. 응답의 `summary_status`로 서버에서
+요약이 생성됐는지 확인하세요. 샘플링 요청에는 파일 경로, 코드, 비밀값을 보내지 않습니다.

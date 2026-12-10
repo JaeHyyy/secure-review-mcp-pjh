@@ -2,10 +2,67 @@
 
 Vue + Spring Boot 코드와 공개 의존성을 점검하는 FastMCP 서버입니다.
 
+사용 방법 =>
+github에서 받은 프로젝트 폴더에서
 ```bash
+window
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+mac or Linux
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
+
+### Cursor 또는 Claude Desktop 연결 예시
+
+아래의 설치 경로와 샘플 경로를 본인 PC 경로로 바꾸세요. 파이썬 경로는 Windows
+가상환경 기준입니다. macOS와 Linux에서는 `.venv/bin/python`을 사용하세요.
+
+```json
+Cursor
+{
+  "mcpServers": {
+    "secure-review": {
+      "command": "C:/mcp/secure-review-mcp/.venv/Scripts/python.exe",
+      "args": ["C:/mcp/secure-review-mcp/server.py"],
+      "env": {
+          "SECURE_REVIEW_PROJECT_ROOT": "C:/mcp/secure-review-mcp/examples/vue-spring-demo",
+          "FASTMCP_CHECK_FOR_UPDATES": "off"
+        }
+    }
+  }
+}
+```
+
+
+```json
+클로드코드
+
+1. Claude Desktop → 설정 → Developer → Edit Config
+보통 %APPDATA%\Claude\claude_desktop_config.json
+
+{
+  "mcpServers": {
+    "secure-review": {
+      "command": "C:/mcp/secure-review-mcp/.venv/Scripts/python.exe",
+      "args": ["C:/mcp/secure-review-mcp/server.py"],
+      "env": {
+        "SECURE_REVIEW_PROJECT_ROOT": "C:/mcp/secure-review-mcp/examples/vue-spring-demo",
+        "FASTMCP_CHECK_FOR_UPDATES": "off"
+      }
+    }
+  }
+}
+```
+
+mcp 설치 후 완전 종료 후
+활성화 확인하고 보안 검사 해줘
+
+=========== 여기까지 사용 방법
+
+
+
 
 MCP 클라이언트에서 가상환경 Python을 명령으로, `server.py`의 절대 경로를
 인수로 지정하세요. 서버는 표준 입출력으로 연결합니다. 프록시가 필요한 환경에서
@@ -90,26 +147,6 @@ MCP 설정의 `SECURE_REVIEW_PROJECT_ROOT`를 `examples/vue-spring-demo`의 절�
 Vue HTML 렌더링, 설정 파일의 비밀값 후보가 표시됩니다. 샘플은 파일 검사만으로
 시연할 수 있습니다. `.env` Git 검사를 함께 보려면 설정을 실제 Git 저장소 루트로
 지정하세요.
-
-### Cursor 또는 Claude Desktop 연결 예시
-
-아래의 설치 경로와 샘플 경로를 본인 PC 경로로 바꾸세요. 파이썬 경로는 Windows
-가상환경 기준입니다. macOS와 Linux에서는 `.venv/bin/python`을 사용하세요.
-
-```json
-{
-  "mcpServers": {
-    "secure-review": {
-      "command": "C:/mcp/secure-review-mcp/.venv/Scripts/python.exe",
-      "args": ["C:/mcp/secure-review-mcp/server.py"],
-      "env": {
-          "SECURE_REVIEW_PROJECT_ROOT": "C:/mcp/secure-review-mcp/examples/vue-spring-demo",
-          "FASTMCP_CHECK_FOR_UPDATES": "off"
-        }
-    }
-  }
-}
-```
 
 ### 한 번에 보안 점검하기
 
